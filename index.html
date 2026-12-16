@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ブレインハック変換</title>
+<meta name="claude:search" content="入力した文章を、それを出力するブレインファック系の難解プログラミング言語のコードに変換するツール。8つの命令に好きな文字列を割り当てて、オリジナルの言語風に出力できる。変換結果をその場で実行して元の文章に戻るか確かめられる。白地に黒と赤のシンプルな画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d6d6d6,#333);--field:light-dark(#fff,#161616);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Archivo","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+header{border-top:10px solid var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1{font:900 clamp(32px,6vw,52px)/1.05 "Noto Sans JP",sans-serif;margin:28px 0 6px;letter-spacing:-.01em}
+h1 b{color:var(--red)}
+.lead{margin:0 0 24px;color:var(--mute);max-width:70ch}
+h2{font:700 18px/1.3 "Noto Sans JP",sans-serif;margin:0 0 12px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h2 .n{font:800 34px/1 "Archivo",sans-serif;font-stretch:112%;color:var(--red)}
+section{border-top:3px solid var(--ink);padding:18px 0 26px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+textarea,input,select{font:16px/1.5 "Archivo","Noto Sans JP",monospace;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:0;padding:10px 12px;width:100%}
+textarea{min-height:120px;resize:vertical}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px;border-color:var(--ink)}
+.tokens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.tokens{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tok label{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--mute);margin-bottom:4px}
+.tok label code{font:800 18px/1 "Archivo",monospace;color:var(--ink)}
+.tok input{font-size:18px;font-weight:600;min-height:48px}
+.tok input.bad{border-color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.row label{font-size:14px;color:var(--mute)}
+.row select{width:auto;min-height:44px}
+button{font:600 15px/1 "Archivo","Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:hover{background:var(--ink);color:var(--bg)}button.main:hover{background:#b80023;border-color:#b80023;color:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{font-size:14px}
+#out{min-height:260px;font-size:17px;word-break:break-all;background:light-dark(#fafafa,#141414)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin:14px 0 4px}
+.stat b{display:block;font:800 40px/1 "Archivo",sans-serif;font-stretch:112%}
+.stat span{font-size:13px;color:var(--mute)}
+.msg{font-size:14px;min-height:1.5em;margin:6px 0 0}
+.msg.err{color:var(--red);font-weight:600}
+.msg.ok{color:var(--ink)}
+#run{white-space:pre-wrap;word-break:break-all;border:2px solid var(--line);padding:10px 12px;min-height:48px;margin-top:8px}
+.note{font-size:13px;color:var(--mute)}
+footer{border-top:10px solid var(--ink);padding:14px 0 30px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>文章を<b>ブレインハック</b>に変換</h1>
+<p class="lead">入力した文章を「その文章を出力するブレインファック系プログラム」に変換します。8つの命令は好きな文字列に置き換えられます。</p>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+<section>
+<h2><span class="n">1</span>変換したい文章</h2>
+<textarea id="src" aria-label="変換したい文章">Hello, World!
+こんにちは</textarea>
+<div class="row">
+<label for="sep">命令の区切り</label>
+<select id="sep">
+<option value="">なし</option>
+<option value=" ">スペース</option>
+<option value="\n">改行</option>
+</select>
+<label for="wrapw">折り返し</label>
+<select id="wrapw">
+<option value="0">なし</option>
+<option value="40">40命令ごと</option>
+<option value="80">80命令ごと</option>
+</select>
+</div>
+<p class="note">日本語などは UTF-8 のバイト列として出力するプログラムになります。</p>
+</section>
+
+<section>
+<h2><span class="n">2</span>8つの命令に割り当てる文字列</h2>
+<div class="presets" id="presets"></div>
+<div class="tokens" id="tokens" style="margin-top:14px"></div>
+<p class="msg" id="tokmsg"></p>
+</section>
+</div>
+
+<section>
+<h2><span class="n">3</span>変換結果</h2>
+<div class="row">
+<button class="main" id="copy">コピー</button>
+<button id="exec">実行して確かめる</button>
+<button id="swapmode">結果欄のコードを実行</button>
+</div>
+<textarea id="out" aria-label="変換結果" spellcheck="false"></textarea>
+<div class="stats">
+<div class="stat"><b id="sChars">0</b><span>文字数</span></div>
+<div class="stat"><b id="sOps">0</b><span>命令数</span></div>
+<div class="stat"><b id="sBytes">0</b><span>出力バイト数</span></div>
+</div>
+<p class="msg" id="outmsg"></p>
+<div id="run" aria-live="polite"></div>
+<p class="note">結果欄は書き換えられます。「結果欄のコードを実行」で、手で書いたコードも今の割り当てで動かせます（「,」の入力は空として扱います）。</p>
+</section>
+</main>
+
+<footer><div class="wrap">命令：&gt; ポインタを右へ ／ &lt; 左へ ／ + 値を1増やす ／ - 1減らす ／ . 出力 ／ , 入力 ／ [ 0なら ] の後へ ／ ] 0でなければ [ の後へ</div></footer>
+
+<script>
+{
+const OPS=['>','<','+','-','.',',','[',']'];
+const DESC=['右へ','左へ','増やす','減らす','出力','入力','ループ開始','ループ終了'];
+const PRESETS=[
+ {name:'ブレインハック！',t:['ブ','レ','イ','ン','ハ','ッ','ク','！']},
+ {name:'標準 Brainfuck',t:['>','<','+','-','.',',','[',']']},
+ {name:'Ook!風',t:['Ook. Ook?','Ook? Ook.','Ook. Ook.','Ook! Ook!','Ook! Ook.','Ook. Ook!','Ook! Ook?','Ook? Ook!']},
+ {name:'ひらがな',t:['あ','い','う','え','お','か','き','く']},
+ {name:'にゃーん',t:['にゃ','にゃん','にゃー','にゃっ','にゃ〜ん','みゃ','ふにゃ','ごろ']}
+];
+const KEY='bhconv.v1';
+const $=id=>document.getElementById(id);
+const tokBox=$('tokens');
+tokBox.innerHTML=OPS.map((o,i)=>`<div class="tok"><label for="t${i}"><code>${o.replace('<','&lt;').replace('>','&gt;')}</code>${DESC[i]}</label><input id="t${i}" autocomplete="off" spellcheck="false"></div>`).join('');
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${p.name}</button>`).join('');
+const inputs=OPS.map((_,i)=>$('t'+i));
+
+function setTokens(t){inputs.forEach((el,i)=>el.value=t[i]);}
+let saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved&&Array.isArray(saved.t)&&saved.t.length===8){setTokens(saved.t);if(typeof saved.src==='string')$('src').value=saved.src;$('sep').value=saved.sep??'';$('wrapw').value=saved.w??'0';}
+else setTokens(PRESETS[0].t);
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({t:inputs.map(e=>e.value),src:$('src').value,sep:$('sep').value,w:$('wrapw').value}))}catch(e){}}
+
+/* 文章 → Brainfuck 命令列 */
+function gen(bytes){
+ let out='',cur=0;
+ for(const t of bytes){
+  let d=((t-cur)%256+256)%256; if(d>128)d-=256;
+  const s=d<0?'-':'+',n=Math.abs(d);
+  let best=s.repeat(n);
+  for(let a=2;a<=n;a++){
+   const b=Math.floor(n/a),r=n-a*b;
+   if(b<2)break;
+   const c='>'+'+'.repeat(a)+'[<'+s.repeat(b)+'>-]<'+s.repeat(r);
+   if(c.length<best.length)best=c;
+  }
+  out+=best+'.';cur=t;
+ }
+ return out;
+}
+
+function checkTokens(){
+ const t=inputs.map(e=>e.value);
+ let err='';
+ inputs.forEach(e=>e.classList.remove('bad'));
+ t.forEach((v,i)=>{if(!v){inputs[i].classList.add('bad');err='空の文字列があります。';}});
+ if(!err)for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(t[i]===t[j]){inputs[i].classList.add('bad');inputs[j].classList.add('bad');err=`「${t[i]}」が重複しています。8つとも別の文字列にしてください。`;}
+ let warn='';
+ if(!err&&$('sep').value===''){
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(i!==j&&t[j].startsWith(t[i]))warn='一部の文字列が別の文字列の先頭と重なっています。区切りを入れると確実に元に戻せます。';
+  if(!warn&&t.some(v=>/\s/.test(v)))warn='';
+ }
+ const m=$('tokmsg');
+ m.textContent=err||warn;m.className='msg'+(err?' err':'');
+ return err?null:t;
+}
+
+function render(){
+ save();
+ const t=checkTokens();
+ const bytes=new TextEncoder().encode($('src').value);
+ const bf=gen(bytes);
+ $('sOps').textContent=bf.length.toLocaleString();
+ $('sBytes').textContent=bytes.length.toLocaleString();
+ $('run').textContent='';$('outmsg').textContent='';
+ if(!t){$('out').value='';$('sChars').textContent='0';return;}
+ const sep=$('sep').value==='\\n'?'\n':$('sep').value;
+ const w=+$('wrapw').value;
+ const map=Object.fromEntries(OPS.map((o,i)=>[o,t[i]]));
+ const parts=[...bf].map(c=>map[c]);
+ let text;
+ if(w>0){const lines=[];for(let i=0;i<parts.length;i+=w)lines.push(parts.slice(i,i+w).join(sep));text=lines.join('\n');}
+ else text=parts.join(sep);
+ $('out').value=text;
+ $('sChars').textContent=[...text].length.toLocaleString();
+}
+
+/* 置き換え後の文字列 → 命令列（最長一致） */
+function parse(text,t){
+ const order=t.map((v,i)=>[v,OPS[i]]).sort((a,b)=>b[0].length-a[0].length);
+ let ops='';
+ for(let i=0;i<text.length;){
+  const hit=order.find(([v])=>text.startsWith(v,i));
+  if(hit){ops+=hit[1];i+=hit[0].length;}else i++;
+ }
+ return ops;
+}
+
+function run(ops){
+ const jump=[],st=[];
+ for(let i=0;i<ops.length;i++){
+  if(ops[i]==='[')st.push(i);
+  else if(ops[i]===']'){if(!st.length)throw new Error('ループ終了に対応する開始がありません。');const j=st.pop();jump[i]=j;jump[j]=i;}
+ }
+ if(st.length)throw new Error('ループ開始が閉じられていません。');
+ const mem=new Uint8Array(30000),out=[];let p=0,steps=0;
+ for(let i=0;i<ops.length;i++){
+  if(++steps>2e7)throw new Error('実行が長すぎるため中断しました。');
+  switch(ops[i]){
+   case'>':p=(p+1)%30000;break;case'<':p=(p+29999)%30000;break;
+   case'+':mem[p]++;break;case'-':mem[p]--;break;
+   case'.':out.push(mem[p]);break;case',':mem[p]=0;break;
+   case'[':if(!mem[p])i=jump[i];break;case']':if(mem[p])i=jump[i];break;
+  }
+ }
+ return new TextDecoder().decode(new Uint8Array(out));
+}
+
+function execOut(compare){
+ const t=checkTokens();const m=$('outmsg');
+ if(!t){m.textContent='文字列の割り当てを直してください。';m.className='msg err';return;}
+ try{
+  const res=run(parse($('out').value,t));
+  $('run').textContent=res||'（出力なし）';
+  if(compare){const ok=res===$('src').value;m.textContent=ok?'実行結果が元の文章と一致しました。':'実行結果が元の文章と一致しません。';m.className='msg '+(ok?'ok':'err');}
+  else{m.textContent='実行結果：';m.className='msg ok';}
+ }catch(e){$('run').textContent='';m.textContent=e.message;m.className='msg err';}
+}
+
+$('src').addEventListener('input',render);
+$('sep').addEventListener('change',render);
+$('wrapw').addEventListener('change',render);
+inputs.forEach(e=>e.addEventListener('input',render));
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTokens(PRESETS[+b.dataset.p].t);render();});
+$('exec').addEventListener('click',()=>{render();execOut(true);});
+$('swapmode').addEventListener('click',()=>execOut(false));
+$('copy').addEventListener('click',async()=>{
+ const m=$('outmsg');
+ try{await navigator.clipboard.writeText($('out').value);m.textContent='コピーしました。';m.className='msg ok';}
+ catch(e){$('out').select();m.textContent='自動コピーできませんでした。選択状態にしたので Ctrl+C でコピーしてください。';m.className='msg err';}
+});
+render();
+}
+</script>
+</body>
+</html>
