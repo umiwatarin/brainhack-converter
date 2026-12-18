@@ -93,6 +93,7 @@ footer{border-top:10px solid var(--ink);padding:14px 0 30px;font-size:13px;color
 <h2><span class="n">3</span>変換結果</h2>
 <div class="row">
 <button class="main" id="copy">コピー</button>
+<button id="copyhead">先頭100文字をコピー</button>
 <button id="exec">実行して確かめる</button>
 <button id="swapmode">結果欄のコードを実行</button>
 </div>
@@ -239,11 +240,16 @@ inputs.forEach(e=>e.addEventListener('input',render));
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setTokens(PRESETS[+b.dataset.p].t);render();});
 $('exec').addEventListener('click',()=>{render();execOut(true);});
 $('swapmode').addEventListener('click',()=>execOut(false));
-$('copy').addEventListener('click',async()=>{
- const m=$('outmsg');
- try{await navigator.clipboard.writeText($('out').value);m.textContent='コピーしました。';m.className='msg ok';}
- catch(e){$('out').select();m.textContent='自動コピーできませんでした。選択状態にしたので Ctrl+C でコピーしてください。';m.className='msg err';}
-});
+const HEAD=100;
+async function copyOut(head){
+ const m=$('outmsg'),o=$('out'),all=[...o.value];
+ const text=head?all.slice(0,HEAD).join(''):o.value;
+ const what=head&&all.length>HEAD?`先頭${HEAD}文字（全${all.length.toLocaleString()}文字中）を`:'';
+ try{await navigator.clipboard.writeText(text);m.textContent=what+'コピーしました。';m.className='msg ok';}
+ catch(e){o.focus();o.setSelectionRange(0,text.length);m.textContent=`自動コピーできませんでした。${what}選択状態にしたので Ctrl+C でコピーしてください。`;m.className='msg err';}
+}
+$('copy').addEventListener('click',()=>copyOut(false));
+$('copyhead').addEventListener('click',()=>copyOut(true));
 render();
 }
 </script>
